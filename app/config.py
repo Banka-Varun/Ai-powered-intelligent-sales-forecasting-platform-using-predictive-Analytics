@@ -27,13 +27,6 @@ class Settings(BaseSettings):
     salesforce_api_version: str = 'v60.0'
     hubspot_access_token: str = ''
 
-    # Google OAuth authentication
-    google_client_id: str = ''
-    google_client_secret: str = ''
-    google_redirect_uri: str = 'http://localhost:8000/api/auth/google/callback'
-    google_frontend_url: str = 'http://localhost:8501'
-
-
 
 @lru_cache
 def get_settings() -> Settings:

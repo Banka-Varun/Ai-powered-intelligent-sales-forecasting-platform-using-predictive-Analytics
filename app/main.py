@@ -1,5 +1,3 @@
-from app.response_metrics import ResponseMetrics, ResponseTimeMiddleware
-from app.routers import analytics
 
 from contextlib import asynccontextmanager
 
@@ -10,15 +8,12 @@ from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import HTMLResponse
 from app.api.hubspot_routes import router as hubspot_router
 from app.config import get_settings
-from app.access_management import router as access_router
-from app.google_auth import router as google_router
 from app.routers import leads, intelligence, outreach, scoring, crm, module5
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Run database migrations separately before startup.
     signing_key()
-    app.state.response_metrics.reset()
     yield
 
 
@@ -51,14 +46,9 @@ def create_app():
     app.include_router(outreach.router, dependencies=[Depends(require_user)])
     app.include_router(scoring.router, dependencies=[Depends(require_user)])
     app.include_router(crm.router, dependencies=[Depends(require_user)])
-    app.state.response_metrics = ResponseMetrics()
-    app.add_middleware(ResponseTimeMiddleware, metrics=app.state.response_metrics)
-    app.include_router(analytics.router, dependencies=[Depends(require_user)])
     app.include_router(module5.router, dependencies=[Depends(require_user)])
     app.include_router(hubspot_router, dependencies=[Depends(local_hubspot_disabled)])
     app.include_router(auth_router)
-    app.include_router(access_router)
-    app.include_router(google_router)
 
     # Health endpoint
     @app.get("/health", tags=["System"])
