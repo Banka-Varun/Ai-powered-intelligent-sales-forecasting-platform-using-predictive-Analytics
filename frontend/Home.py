@@ -20,11 +20,23 @@ pages = [
     st.Page('pages/05_CRM_Integration.py', title='CRM', icon=':material/sync:'),
     st.Page('pages/06_Dashboard.py', title='Dashboard', icon=':material/dashboard:'),
 ]
+
+if user["role"] == "admin":
+    pages.append(
+        st.Page(
+            "pages/07_Access_Management.py",
+            title="Access Management",
+            icon=":material/admin_panel_settings:",
+        )
+    )
+
 nav = st.navigation(pages, position="hidden")
+
 
 with st.sidebar:
     for page in pages:
-        st.page_link(page, label=page.title, icon=page.icon)
+        if page.title != "Access Management":
+            st.page_link(page, label=page.title, icon=page.icon)
 
 
 account_sidebar(user)
