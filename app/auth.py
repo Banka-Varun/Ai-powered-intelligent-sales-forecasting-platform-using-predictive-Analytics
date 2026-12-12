@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, SecretStr
 from sqlalchemy import select, delete
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.auth_models import AuthUser, AuthSession
+from app.auth_models import AuthUser, AuthSession, GoogleAccessRequest
 
 router = APIRouter(prefix='/api/auth', tags=['Authentication'])
 bearer = HTTPBearer(auto_error=False)
@@ -88,6 +88,12 @@ def login(body: LoginRequest, db: Session = Depends(get_db)):
         valid = False
     if not valid or not user or not user.active:
         raise unauthorized()
+    return create_session(db, user)
+
+
+def create_session(db: Session, user: AuthUser):
+    if not user.active:
+        raise unauthorized()
     now = int(time.time())
     jti = secrets.token_hex(32)
     token = jwt.encode({'sub': str(user.id), 'jti': jti, 'iat': now, 'exp': now + TTL,
@@ -99,8 +105,30 @@ def login(body: LoginRequest, db: Session = Depends(get_db)):
             'username': user.username, 'role': user.role}
 
 @router.get('/me')
-def me(who: Identity = Depends(identity)):
-    return {'username': who.user.username, 'role': who.user.role}
+def me(
+    who: Identity = Depends(identity),
+    db: Session = Depends(get_db),
+):
+    profile = {
+        'username': who.user.username,
+        'role': who.user.role,
+    }
+
+    google = db.scalar(
+        select(GoogleAccessRequest).where(
+            GoogleAccessRequest.user_id == who.user.id,
+            GoogleAccessRequest.status == 'approved',
+        )
+    )
+
+    if google is not None:
+        profile.update({
+            'display_name': google.name,
+            'email': google.email,
+            'authentication': 'Google',
+        })
+
+    return profile
 
 @router.post('/logout')
 def logout(who: Identity = Depends(identity), db: Session = Depends(get_db)):
