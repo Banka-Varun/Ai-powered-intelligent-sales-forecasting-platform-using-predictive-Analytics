@@ -281,3 +281,98 @@ def test_success_preserves_newer_attempt(tmp_path):
 
     finally:
         engine.dispose()
+
+
+SENSITIVE_ENDPOINTS = [
+    ("DELETE", "/api/leads/{lead_id}", "/api/leads/1"),
+    ("POST", "/api/crm/sync/{provider}/{lead_id}",
+     "/api/crm/sync/hubspot/1"),
+    ("GET", "/api/crm/logs/{lead_id}", "/api/crm/logs/1"),
+    ("POST", "/api/crm/activities/{activity_id}/sync/{provider}",
+     "/api/crm/activities/1/sync/hubspot"),
+    ("POST", "/api/crm/deal-stages/{lead_id}/sync/{provider}",
+     "/api/crm/deal-stages/1/sync/hubspot"),
+]
+
+
+@pytest.mark.parametrize("method,template,path", SENSITIVE_ENDPOINTS)
+def test_sensitive_endpoint_permissions(auth_client, method, template, path):
+    client, pw = auth_client
+    sales = login(client, pw, "sales")
+
+    kwargs = {"json": {"dry_run": True}} if method == "POST" else {}
+
+    anonymous = client.request(method, path, **kwargs)
+    assert anonymous.status_code == 401
+
+    denied = client.request(method, path, headers=sales, **kwargs)
+    assert denied.status_code == 403
+    assert denied.json()["detail"] == "Administrator access required"
+
+
+@pytest.mark.parametrize("method,template,path", SENSITIVE_ENDPOINTS)
+def test_explicit_admin_dependency(method, template, path):
+    from fastapi.routing import APIRoute
+    from app.auth import require_admin
+    from app.routers import leads, crm, module5
+
+    registered_routes = [
+        route
+        for router in (leads.router, crm.router, module5.router)
+        for route in router.routes
+    ]
+
+    routes = [
+        route for route in registered_routes
+        if isinstance(route, APIRoute)
+        and route.path == template
+        and method in route.methods
+    ]
+
+    assert len(routes) == 1
+    assert any(
+        dependency.call is require_admin
+        for dependency in routes[0].dependant.dependencies
+    )
+
+
+def test_admin_and_sales_shared_lead_access(auth_client):
+    client, pw = auth_client
+    sales = login(client, pw, "sales")
+    admin = login(client, pw)
+
+    created = client.post(
+        "/api/leads",
+        headers=sales,
+        json={"company_name": "Role Permission QA Demo"},
+    )
+    assert created.status_code == 201
+    lead_id = created.json()["lead_id"]
+
+    for headers in (sales, admin):
+        assert client.get(
+            f"/api/leads/{lead_id}", headers=headers
+        ).status_code == 200
+
+        assert client.get(
+            "/api/analytics/summary", headers=headers
+        ).status_code == 200
+
+    updated = client.patch(
+        f"/api/leads/{lead_id}",
+        headers=sales,
+        json={"company_name": "Updated QA Demo"},
+    )
+    assert updated.status_code == 200
+
+    assert client.delete(
+        f"/api/leads/{lead_id}", headers=sales
+    ).status_code == 403
+
+    assert client.get(
+        f"/api/leads/{lead_id}", headers=admin
+    ).status_code == 200
+
+    assert client.delete(
+        f"/api/leads/{lead_id}", headers=admin
+    ).status_code == 204
