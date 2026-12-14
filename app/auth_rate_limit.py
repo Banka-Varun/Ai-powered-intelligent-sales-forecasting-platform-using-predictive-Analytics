@@ -143,3 +143,46 @@ def cleanup_expired_attempts(db: Session):
         )
     )
     db.commit()
+
+
+def reserve_google_request(
+    db: Session, request: Request, endpoint: str
+):
+    settings = get_settings()
+
+    limits = {
+        "start": settings.google_start_limit,
+        "callback": settings.google_callback_limit,
+        "exchange": settings.google_exchange_limit,
+    }
+
+    cleanup_expired_attempts(db)
+
+    now = int(time.time())
+    window = settings.google_window_seconds
+    client = request.client.host if request.client else "unknown"
+    key = bucket_key(f"google-{endpoint}", client)
+
+    reserved = reserve_bucket(
+        db, key, limits[endpoint], now, window
+    )
+
+    if reserved is None:
+        record = db.get(LoginRateLimit, key)
+        retry_after = (
+            max(1, record.expires_at - now)
+            if record else window
+        )
+
+        db.rollback()
+
+        raise HTTPException(
+            status_code=429,
+            detail="Too many Google sign-in requests. Try again later.",
+            headers={
+                "Retry-After": str(retry_after),
+                "Cache-Control": "no-store",
+            },
+        )
+
+    db.commit()
