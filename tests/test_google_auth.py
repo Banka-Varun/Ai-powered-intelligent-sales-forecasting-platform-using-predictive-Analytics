@@ -443,3 +443,98 @@ def test_google_callback_state_replay(google_client):
 
     assert second.status_code == 303
     assert "google_status=invalid_state" in second.headers["location"]
+
+
+@pytest.mark.parametrize(
+    "method,endpoint,expected,limit",
+    [
+        ("GET", "start", 302, 20),
+        ("GET", "callback", 303, 30),
+        ("POST", "exchange", 401, 30),
+    ],
+)
+def test_google_request_rate_limit(
+    google_client, monkeypatch, method, endpoint, expected, limit
+):
+    from app import auth_rate_limit
+
+    client, _, _ = google_client
+
+    settings = SimpleNamespace(
+        google_start_limit=20,
+        google_callback_limit=30,
+        google_exchange_limit=30,
+        google_window_seconds=60,
+    )
+
+    monkeypatch.setattr(
+        auth_rate_limit, "get_settings", lambda: settings
+    )
+
+    current_time = int(time.time())
+
+    monkeypatch.setattr(
+        auth_rate_limit.time, "time", lambda: current_time
+    )
+
+    path = f"/api/auth/google/{endpoint}"
+
+    kwargs = (
+        {"json": {"handoff": secrets.token_urlsafe(48)}}
+        if method == "POST" else {}
+    )
+
+    for _ in range(limit):
+        response = client.request(method, path, **kwargs)
+        assert response.status_code == expected
+
+    blocked = client.request(method, path, **kwargs)
+
+    assert blocked.status_code == 429
+    assert int(blocked.headers["Retry-After"]) == 60
+
+    monkeypatch.setattr(
+        auth_rate_limit.time,
+        "time",
+        lambda: current_time + 61,
+    )
+
+    recovered = client.request(method, path, **kwargs)
+    assert recovered.status_code == expected
+
+
+def test_google_rate_limit_endpoint_isolation(
+    google_client, monkeypatch
+):
+    from app import auth_rate_limit
+
+    client, _, _ = google_client
+
+    settings = SimpleNamespace(
+        google_start_limit=2,
+        google_callback_limit=2,
+        google_exchange_limit=2,
+        google_window_seconds=60,
+    )
+
+    monkeypatch.setattr(
+        auth_rate_limit, "get_settings", lambda: settings
+    )
+
+    for _ in range(2):
+        assert client.get(
+            "/api/auth/google/start"
+        ).status_code == 302
+
+    assert client.get(
+        "/api/auth/google/start"
+    ).status_code == 429
+
+    assert client.get(
+        "/api/auth/google/callback"
+    ).status_code == 303
+
+    assert client.post(
+        "/api/auth/google/exchange",
+        json={"handoff": secrets.token_urlsafe(48)},
+    ).status_code == 401

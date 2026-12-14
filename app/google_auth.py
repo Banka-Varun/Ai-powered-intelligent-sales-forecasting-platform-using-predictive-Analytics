@@ -17,6 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import create_session, unauthorized
+from app.auth_rate_limit import reserve_google_request
 from app.auth_models import (
     AuthUser,
     GoogleAccessRequest,
@@ -90,8 +91,9 @@ def redirect_frontend(settings, status):
 
 
 @router.get("/start")
-def start(db: Session = Depends(get_db)):
+def start(request: Request, db: Session = Depends(get_db)):
     settings = configuration()
+    reserve_google_request(db, request, "start")
 
     state = secrets.token_urlsafe(32)
     nonce = secrets.token_urlsafe(32)
@@ -161,6 +163,7 @@ def callback(
     db: Session = Depends(get_db),
 ):
     settings = configuration()
+    reserve_google_request(db, request, "callback")
     cookie_state = request.cookies.get(STATE_COOKIE, "")
 
     if (
@@ -322,9 +325,11 @@ class ExchangeRequest(BaseModel):
 @router.post("/exchange")
 def exchange(
     body: ExchangeRequest,
+    request: Request,
     db: Session = Depends(get_db),
 ):
     configuration()
+    reserve_google_request(db, request, "exchange")
 
     token_hash = digest(body.handoff)
     handoff = db.get(GoogleLoginHandoff, token_hash)

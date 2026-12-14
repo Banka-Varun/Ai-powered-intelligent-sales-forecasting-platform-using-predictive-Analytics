@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     login_window_seconds: int = Field(default=900, ge=1)
 
     # Google OAuth authentication
+    google_start_limit: int = Field(default=20, ge=1)
+    google_callback_limit: int = Field(default=30, ge=1)
+    google_exchange_limit: int = Field(default=30, ge=1)
+    google_window_seconds: int = Field(default=60, ge=1)
+
     google_client_id: str = ''
     google_client_secret: str = ''
     google_redirect_uri: str = 'http://localhost:8000/api/auth/google/callback'
