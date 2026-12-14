@@ -1,6 +1,7 @@
 """Application configuration; secrets never belong in source control."""
 from functools import lru_cache
 from pathlib import Path
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +27,11 @@ class Settings(BaseSettings):
     salesforce_access_token: str = ''
     salesforce_api_version: str = 'v60.0'
     hubspot_access_token: str = ''
+
+    # Local authentication rate limiting
+    login_account_limit: int = Field(default=5, ge=1)
+    login_client_limit: int = Field(default=30, ge=1)
+    login_window_seconds: int = Field(default=900, ge=1)
 
     # Google OAuth authentication
     google_client_id: str = ''

@@ -12,6 +12,12 @@ from pydantic import BaseModel, Field, SecretStr
 from sqlalchemy import select, delete
 from sqlalchemy.orm import Session
 from app.database import get_db
+from app.auth_rate_limit import (
+    reserve_login_attempt,
+    clear_successful_attempt,
+    cleanup_expired_attempts,
+)
+
 from app.auth_models import AuthUser, AuthSession, GoogleAccessRequest
 
 router = APIRouter(prefix='/api/auth', tags=['Authentication'])
@@ -76,18 +82,42 @@ def local_hubspot_disabled(who: Identity = Depends(require_admin)):
     raise HTTPException(503, 'Live HubSpot integration disabled in the local authentication demo')
 
 @router.post('/login')
-def login(body: LoginRequest, db: Session = Depends(get_db)):
+def login(
+    body: LoginRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
     username = body.username.strip().lower()
     password = body.password.get_secret_value()
+
+    cleanup_expired_attempts(db)
+
+    reservation = reserve_login_attempt(
+        db, request, username
+    )
+
     if len(password) > 256:
         raise unauthorized()
-    user = db.scalar(select(AuthUser).where(AuthUser.username == username))
+
+    user = db.scalar(
+        select(AuthUser).where(
+            AuthUser.username == username
+        )
+    )
+
     try:
-        valid = passwords.verify(user.password_hash if user else DUMMY_HASH, password)
+        valid = passwords.verify(
+            user.password_hash if user else DUMMY_HASH,
+            password,
+        )
     except (VerificationError, InvalidHashError):
         valid = False
+
     if not valid or not user or not user.active:
         raise unauthorized()
+
+    clear_successful_attempt(db, reservation)
+
     return create_session(db, user)
 
 
