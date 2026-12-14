@@ -11,7 +11,10 @@ API_URL = os.getenv(
 
 
 class ApiError(Exception):
-    pass
+    def __init__(self, message, status_code=None, retry_after=None):
+        super().__init__(message)
+        self.status_code = status_code
+        self.retry_after = retry_after
 
 
 def auth_headers():
@@ -58,7 +61,9 @@ def call(method, path, **kwargs):
             detail = response.text[:240]
 
         raise ApiError(
-            f'HTTP {response.status_code}: {detail}'
+            f'HTTP {response.status_code}: {detail}',
+            status_code=response.status_code,
+            retry_after=response.headers.get('Retry-After'),
         )
 
     return response.json() if response.content else None

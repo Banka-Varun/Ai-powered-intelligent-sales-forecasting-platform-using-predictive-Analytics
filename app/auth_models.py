@@ -79,3 +79,17 @@ class GoogleLoginHandoff(Base):
     expires_at: Mapped[int] = mapped_column(
         Integer, nullable=False
     )
+
+
+class LoginRateLimit(Base):
+    __tablename__ = 'login_rate_limits'
+
+    key: Mapped[str] = mapped_column(
+        String(80), primary_key=True
+    )
+    attempts: Mapped[int] = mapped_column(
+        Integer, nullable=False
+    )
+    expires_at: Mapped[int] = mapped_column(
+        Integer, nullable=False, index=True
+    )

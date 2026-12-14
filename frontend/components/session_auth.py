@@ -29,6 +29,23 @@ def login_page():
                 except ApiError as exc:
                     if str(exc).startswith('HTTP 401'):
                         st.error('Invalid username or password.')
+                    elif exc.status_code == 429:
+                        try:
+                            seconds = int(exc.retry_after or 0)
+                        except (TypeError, ValueError):
+                            seconds = 0
+
+                        if seconds > 0:
+                            minutes = (seconds + 59) // 60
+                            unit = 'minute' if minutes == 1 else 'minutes'
+                            st.warning(
+                                'Too many login attempts. '
+                                f'Please try again in approximately {minutes} {unit}.'
+                            )
+                        else:
+                            st.warning(
+                                'Too many login attempts. Please try again later.'
+                            )
                     else:
                         st.error('Sign-in unavailable. Check the backend and try again.')
         render_google_signin()
