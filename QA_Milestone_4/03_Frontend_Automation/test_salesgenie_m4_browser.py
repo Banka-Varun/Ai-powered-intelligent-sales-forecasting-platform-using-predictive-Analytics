@@ -177,7 +177,7 @@ def test_logout_and_protected_page(page, system):
     page.get_by_test_id('stSidebar').get_by_text('Dashboard', exact=True).click()
     expect(page.get_by_text('SalesGenie AI · Sales Dashboard', exact=True)).to_be_visible(timeout=30000)
     protected_url = page.url
-    page.get_by_role('button', name='Log out', exact=True).click()
+    page.get_by_role('button', name='Sign Out', exact=True).click()
     expect(page.get_by_text('Welcome back', exact=True)).to_be_visible(timeout=30000)
     page.goto(protected_url)
     expect(page.get_by_text('Welcome back', exact=True)).to_be_visible(timeout=30000)

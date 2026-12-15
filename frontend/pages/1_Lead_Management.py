@@ -4,6 +4,12 @@ import streamlit as st
 from frontend.components.api import call, ApiError, paginated_leads
 from frontend.components.style import hero
 
+is_admin = st.session_state.get("salesgenie_user_role") == "admin"
+
+if not is_admin:
+    st.session_state.pop("confirm_delete_id", None)
+
+
 hero('Lead Management', 'Create, organize, and qualify the prospect records that power SalesGenie AI.')
 try:
     summary = call('GET', '/api/analytics/summary')
@@ -67,18 +73,19 @@ with tab_list:
                 st.write(f"**Source:** {lead['source'] or 'Not supplied'}")
                 st.write(f"**Size:** {lead['company_size'] or 'Not supplied'}")
                 st.write(f"**Notes:** {lead['notes'] or 'None'}")
-                if st.button('Delete this lead', type='secondary', key=f'delete_{chosen_id}'):
-                    st.session_state.confirm_delete_id = chosen_id
-                if st.session_state.get('confirm_delete_id') == chosen_id:
-                    st.warning('This also removes saved analysis, scores, and drafts.')
-                    if st.button('Confirm permanent deletion', type='primary'):
-                        try:
-                            call('DELETE', f'/api/leads/{chosen_id}')
-                            st.session_state.pop('confirm_delete_id', None)
-                            st.success('Lead deleted.')
-                            st.rerun()
-                        except ApiError as exc:
-                            st.error(str(exc))
+                if is_admin:
+                    if st.button('Delete this lead', type='secondary', key=f'delete_{chosen_id}'):
+                        st.session_state.confirm_delete_id = chosen_id
+                    if st.session_state.get('confirm_delete_id') == chosen_id:
+                        st.warning('This also removes saved analysis, scores, and drafts.')
+                        if st.button('Confirm permanent deletion', type='primary'):
+                            try:
+                                call('DELETE', f'/api/leads/{chosen_id}')
+                                st.session_state.pop('confirm_delete_id', None)
+                                st.success('Lead deleted.')
+                                st.rerun()
+                            except ApiError as exc:
+                                st.error(str(exc))
             with edit:
                 with st.form(f'edit_{chosen_id}'):
                     a, b = st.columns(2)

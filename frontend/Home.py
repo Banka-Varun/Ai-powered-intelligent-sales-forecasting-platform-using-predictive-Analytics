@@ -8,6 +8,7 @@ st.set_page_config(page_title='SalesGenie AI', page_icon='◈', layout='wide', i
 apply_style()
 render_theme_switch()
 user = require_login()
+st.session_state["salesgenie_user_role"] = user.get("role")
 with st.sidebar:
     st.markdown('### ◈ SalesGenie AI')
     st.divider()
