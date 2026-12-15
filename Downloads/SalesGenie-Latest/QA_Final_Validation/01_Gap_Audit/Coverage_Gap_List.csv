@@ -1,0 +1,203 @@
+File,Missing statements,Missing branches,Combined coverage %,Missing line numbers
+app/workers/lead_hubspot_bridge.py,180,82,0.0,"2,3,4,5,6,8,9,10,11,12,13,14,15,16,17,19,22,23,24,25,26,27,28,31,32,33,34,35,38,39,40,41,42,43,44,45,46,49,50,55,56,57,62,63,64,68,69,70,71,72,73,74,77,78,79,80,81,82,83,84,87,88,91,93,94,95,96,97,98,99,100,101,102,105,106,107,108,109,111,112,113,114,116,118,121,122,123,124,125,126,127,128,129,130,131,132,133,135,136,137,139,140,141,142,143,144,145,146,147,148,150,151,152,153,154,156,157,158,159,160,161,162,163,164,165,166,168,169,170,171,172,173,174,175,176,177,178,179,180,181,183,184,185,186,187,188,189,190,191,192,193,194,196,197,198,200,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,228"
+app/routers/module5.py,80,37,43.48,"21,22,23,27,29,44,47,51,52,53,54,55,56,58,59,60,61,62,63,64,66,67,68,69,70,71,72,80,106,107,108,109,137,140,145,146,147,148,150,151,153,154,157,158,159,160,162,163,164,165,166,167,168,169,170,171,172,173,195,197,198,199,200,201,202,203,204,205,207,208,209,210,211,212,213,214,215,216,217,218"
+app/api/hubspot_routes.py,39,25,56.16,"20,31,32,33,34,35,36,37,43,60,84,85,86,93,94,96,97,99,107,108,109,110,111,112,113,114,125,126,127,131,132,133,134,135,136,140,141,142,143"
+app/integrations/hubspot/client.py,36,14,38.27,"39,42,43,45,46,47,48,49,50,51,52,58,64,65,67,68,71,72,74,76,94,95,96,99,106,107,109,116,123,140,142,148,152,155,160,164"
+app/services.py,33,12,0.0,"1,3,12,13,14,16,17,18,19,20,21,22,23,24,25,34,35,36,47,48,49,50,51,52,53,58,63,64,65,66,67,72,76"
+app/schemas.py,41,0,0.0,"1,2,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,42,43,44"
+app/auth_seed.py,23,6,0.0,"2,3,4,5,6,7,8,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25"
+app/integrations/hubspot/oauth.py,14,13,64.47,"32,35,36,37,39,40,41,42,43,44,45,46,47,48"
+app/services/conversation_service.py,19,7,39.53,"25,26,31,32,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51"
+app/services/lead_service.py,20,4,87.1,"40,61,62,63,83,84,85,102,122,123,146,147,148,149,162,163,164,165,168,170"
+app/integrations/hubspot/sync_service.py,8,15,80.17,"49,50,95,96,97,98,99,103"
+app/services/crm_service.py,9,11,82.61,"72,73,75,77,85,103,111,152,162"
+app/workers/sync_worker.py,13,6,68.33,"15,45,46,47,48,49,50,51,52,53,54,55,56"
+app/google_auth.py,13,5,89.02,"62,235,236,257,258,275,276,283,284,347,348,366,367"
+app/utils/validation.py,6,8,65.85,"12,15,23,24,25,26"
+app/ml/train.py,8,3,78.85,"27,29,61,62,63,64,65,66"
+app/auth.py,4,4,93.16,"26,51,83,96"
+app/integrations/hubspot/mapper.py,1,6,81.08,18
+app/services/outreach_service.py,5,2,93.86,"53,55,158,159,160"
+app/access_management.py,4,2,91.18,"108,109,152,153"
+app/schemas/lead.py,3,3,94.29,"39,71,97"
+app/database.py,3,2,83.87,"30,37,38"
+app/ml/evaluate.py,3,2,72.22,"13,14,18"
+app/integrations/hubspot/config.py,0,4,90.7,
+app/services/recommendation_service.py,2,2,84.62,"11,32"
+app/integrations/hubspot/models.py,0,2,97.3,
+app/integrations/hubspot/webhooks.py,1,1,93.94,13
+app/routers/crm.py,1,1,96.67,54
+app/routers/leads.py,1,1,94.44,31
+app/services/intelligence_service.py,1,1,96.0,54
+# ==============================================================================
+# AI REVIEW: CASCADE, SCHEMAS, AND KNOWN AI DEFECTS
+# Source: Coverage_Gap_List.csv, Defect_Log.csv (QA_Milestone_4/09_Defect_Management),
+# regression_coverage.txt, aiml_reports/, app/models/lead.py, app/schemas/, app/ml/predict.py,
+# app/services/intelligence_service.py, app/services/recommendation_service.py
+# ==============================================================================
+
+## 1. CASCADE REVIEW
+# File: app/models/lead.py:33-35
+# The Lead ORM model defines three child relationships, each with
+# cascade='all, delete-orphan' and passive_deletes=True:
+#   insights  -> CompanyInsight  (cascade=all, delete-orphan, passive_deletes=True)
+#   scores    -> LeadScore       (cascade=all, delete-orphan, passive_deletes=True)
+#   campaigns -> OutreachCampaign(cascade=all, delete-orphan, passive_deletes=True)
+#
+# Verified by tests/test_intelligence_scoring.py::test_cascade_foreign_keys (line 89):
+#   - creates lead via POST /api/leads
+#   - runs intelligence analyze, scoring, outreach generation
+#   - DELETE /api/leads/{lead_id} -> 204; GET -> 404
+#   - asserts count == 0 for CompanyInsight, LeadScore, OutreachCampaign
+# Result: PASS (part of 182/182 green regression suite).
+#
+# Coverage on cascade-adjacent files (all model files 100% covered):
+#   app/models/lead.py            27 stmts, 0 miss, 100%
+#   app/models/company_insight.py 22 stmts, 0 miss, 100%
+#   app/models/lead_score.py      23 stmts, 0 miss, 100%
+#   app/models/outreach_campaign.py 20 stmts, 0 miss, 100%
+#   app/services/intelligence_service.py 38 stmts, 1 miss (line 54), 96%
+#   app/services/recommendation_service.py 14 stmts, 2 miss (lines 11, 32), 85%
+#   app/services/scoring_service.py 24 stmts, 0 miss, 100%
+#
+# Caveat: passive_deletes=True relies on DB-level ON DELETE cascade constraints
+# enforced by migrations (head = 0008). test_migrations confirms login_rate_limits
+# table exists at head but does not explicitly assert FK ON DELETE for lead child
+# tables. Verify migration SQL for company_insights, lead_scores, outreach_campaigns
+# foreign keys on non-SQLite backends.
+
+## 2. SCHEMAS REVIEW
+# Standalone legacy file (shadowed — GAP-16):
+#   app/schemas.py — 0.0% coverage, all 41 statements uncovered (gaplist row 7).
+#   Defines LeadCreate, LeadUpdate, OutreachRequest. Shadowed by app/schemas/ package.
+#   Lacks: EmailStr validation, CachedReadEmail lru-cache, LeadRead/LeadPage/ImportReport/
+#   ImportIssue, from_attributes/ConfigDict on read models.
+#   Remains in official coverage calculation pending verification (GAP-16).
+#
+# Active package app/schemas/ (coverage):
+#   __init__.py      0 stmts, 0 miss, 100%
+#   crm.py           40 stmts, 0 miss, 100%   (CRMProvider, mapping/preview/sync)
+#   intelligence.py  22 stmts, 0 miss, 100%   (Factor, IntelligenceRead)
+#   lead.py          97 stmts, 3 miss (39,71,97), 94.29% (validator edge cases)
+#   module5.py       42 stmts, 0 miss, 100%   (SummarizeRequest, ActionItem, SummaryResult,
+#                                               Activity*, StageSyncRequest)
+#   outreach.py      21 stmts, 0 miss, 100%   (OutreachCreate, OutreachRead)
+#   scoring.py       25 stmts, 0 miss, 100%   (ScoringRead, ModelStatus; imports Factor
+#                                               from intelligence.py)
+#
+# OpenAPI contract verified by tests/test_intelligence_scoring.py::test_api_contract_openapi (109):
+#   /api/leads, /api/leads/import, /api/leads/{lead_id},
+#   /api/intelligence/{lead_id}/analyze, /api/outreach/generate,
+#   /api/scoring/{lead_id}/score, /api/scoring/model/status ; /docs -> 200. PASS.
+#
+# Schema drift (app/schemas.py legacy vs app/schemas/lead.py active):
+#   email type: Optional[str] (legacy) vs EmailStr | None + CachedReadEmail (active)
+#   company_name validator: none (legacy) vs required_company + clean_text (active)
+#   email normalizer: none (legacy) vs normal_email strip/lower (active)
+#   LeadRead/LeadPage: absent (legacy) vs present (active)
+#   ImportReport/ImportIssue: absent (legacy) vs present (active)
+#   model_config: none (legacy) vs ConfigDict(from_attributes=True)/extra='forbid' (active)
+
+## 3. KNOWN AI DEFECTS
+# From QA_Milestone_4/09_Defect_Management/Defect_Log.csv:
+#   DEF-01 Authentication regression configuration          Resolved  (131 backend tests passed)
+#   DEF-02 Migration revision mismatch in tests             Resolved  (Regression passed)
+#   DEF-03 Missing trained ML artifact                      Resolved locally (demo_ml verified)
+#   DEF-04 Invalid ML prediction handling                   Resolved  (Regression passed)
+#   DEF-05 Unnecessary database query work                  Optimized (Integrated regression passed)
+#   DEF-06 ML scoring above 5 ms                            OPEN  (100-lead average 7.5521 ms)
+#   DEF-07 Concurrent load above 5 ms                       OPEN  (Locust averages above target)
+#   DEF-08 Model accuracy below 85 percent                  OPEN  (Synthetic accuracy 64.67%)
+#   DEF-09 HubSpot bridge worker coverage gap               OPEN  (180 uncovered statements)
+#
+# Open AI defects (DEF-06 through DEF-09):
+#
+# DEF-06 — ML scoring above 5 ms (OPEN)
+#   Evidence: aiml_reports/M4_Inference_Speed.json (100 iters): avg 1.7267 ms, median 1.6829 ms,
+#             p95 1.9629 ms, max 2.3394 ms.
+#             aiml_reports/M4_Application_ML_Performance.json (200 iters): avg 1.8505 ms, p95 1.9249 ms.
+#             Defect log: 100-lead average 7.5521 ms (likely cold-start inclusive or batch).
+#   Code: app/ml/predict.py:19-44. load_model is lru_cache'd (maxsize 4); first call = cold start;
+#         steady-state inference under 2 ms.
+#   Recommendation: measure steady-state (warmed) per-lead latency separately from cold start;
+#                   if 5 ms SLA includes cold start, lazy-load or prewarm load_model at startup.
+#
+# DEF-07 — Concurrent load above 5 ms (OPEN)
+#   Evidence: Locust load-test averages above target (QA_Milestone_4/07_Locust_Load_Testing/).
+#   Not reproduced in unit regression (182 tests pass in 21.78s, single-threaded TestClient).
+#   Recommendation: add concurrent-scoring load test to regression suite; confirm joblib predict
+#                   thread-safety under concurrency; cap load_model cache contention.
+#
+# DEF-08 — Model accuracy below 85 percent (OPEN)
+#   Evidence: aiml_reports/M4_Final_Evaluation.json: Clean Baseline accuracy 64.67% (150 test
+#             records, synthetic data, seed 42); Optimized Model 60.67%.
+#             aiml_reports/M4_Model_Comparison.csv: Logistic Regression 72.0% (best), Random Forest
+#             70.67%, Gradient Boosting 69.56%, Extra Trees 66.44%, Dummy 65.78%.
+#             Balanced accuracy best: Logistic Regression 65.98%; ROC-AUC best: 74.45%.
+#   Code: app/ml/predict.py:20 returns 1.0 for Converted leads (observed status, NOT forecast).
+#         Non-Converted leads fall back to heuristic (heuristic_not_ml, heuristic-v1) when model
+#         artifact missing/errors (app/ml/predict.py:41-43); explicitly labeled coarse, not calibrated.
+#   Recommendation: model trained on synthetic demonstration data (449 train / 150 test). Accuracy
+#                   bounded by data quality; retrain on labeled production-like data or gate demo_ml
+#                   behind an experimental flag. Do not present heuristic_not_ml as calibrated probability.
+#
+# DEF-09 — HubSpot bridge worker coverage gap (OPEN)
+#   Evidence: app/workers/lead_hubspot_bridge.py: 180 stmts, 180 miss, 82 branches miss, 0.0%
+#             combined coverage (gaplist row 2 — largest gap in codebase).
+#             app/workers/sync_worker.py: 50 stmts, 13 miss, 68.33%.
+#   Code: lead_hubspot_bridge.py handles HubSpot bridge baseline creation, synchronization,
+#         failure recovery (scenario GAP-07, scheduled QA-04).
+#   Recommendation: add dedicated tests for baseline creation, sync success/failure, recovery paths.
+#                   Single largest uncovered file; maps directly to open defect DEF-09.
+#
+# AI/ML code surfaces reviewed:
+#   app/ml/predict.py            100%  (joblib model + heuristic fallback; demo_ml / heuristic_not_ml)
+#   app/ml/train.py              78.85% (missing 27,29,61-66; produces demo-logreg-v1 artifact)
+#   app/ml/evaluate.py           72.22% (missing 13,14,18)
+#   app/ml/preprocessing.py      100%  (lead_features)
+#   app/services/intelligence_service.py 96%  (rule-based 0-100 qualification, NOT ML)
+#   app/services/recommendation_service.py 85% (deterministic next-best-action, no LLM)
+#   app/routers/module5.py       43.48% (80 missing; engine Literal['groq','rule_based'];
+#                                        Groq path uncovered)
+#   app/services/conversation_service.py 39.53% (19 missing; AI provider success/invalid/fallback;
+#                                               scenario GAP-09)
+#   No prompt-injection defects found (test_prompt_protection passes).
+#   Main untested AI surface: outreach AI path (Module 5 Groq engine).
+
+## 4. COVERAGE GAPLIST SUMMARY (top gaps from Coverage_Gap_List.csv)
+#   app/workers/lead_hubspot_bridge.py    0.0%   180 stmts, 82 branches
+#   app/services.py (legacy)              0.0%   33 stmts, 12 branches
+#   app/schemas.py (legacy)               0.0%   41 stmts, 0 branches
+#   app/auth_seed.py                      0.0%   23 stmts, 6 branches
+#   app/routers/module5.py               43.48%  80 stmts, 37 branches
+#   app/integrations/hubspot/client.py   38.27%  36 stmts, 14 branches
+#   app/services/conversation_service.py 39.53%  19 stmts, 7 branches
+#   app/integrations/hubspot/oauth.py    64.47%  14 stmts, 13 branches
+#   app/api/hubspot_routes.py            56.16%  39 stmts, 25 branches
+#   app/utils/validation.py              65.85%   6 stmts, 8 branches
+#
+# Totals (regression_coverage.txt line 260): 2511 statements, 571 missing, 606 branches,
+# 99 partial, 73% combined coverage. Regression: 182 passed, 0 failed, 21.78s.
+
+## 5. SCENARIO-LEVEL COVERAGE EXTENSION PLAN (GAP items relevant to AI)
+#   GAP-05 HubSpot Client          High  QA-04  HTTP errors, rate limits, malformed responses, pagination
+#   GAP-06 HubSpot OAuth           High  QA-04  Token exchange failures, invalid portals, missing scopes
+#   GAP-07 Bridge Worker           High  QA-04  Baseline creation, synchronization, failure recovery (DEF-09)
+#   GAP-08 Sync Worker             High  QA-04  Worker lifecycle, locking, recovery
+#   GAP-09 Conversation Service    High  QA-04  AI provider success, invalid responses, fallback
+#   GAP-10 CRM Integration         High  QA-04  Module 5 activity/stage sync, provider errors, audit logs
+#   GAP-12 Performance             High  QA-02  Load testing 10/25/50 concurrent users (DEF-06, DEF-07)
+#   GAP-16 Legacy Components       Medium QA-04 Confirm standalone schemas.py and services.py usage
+#   GAP-19 ML Validation           Medium QA-04 Remaining training/evaluation paths (DEF-08)
+
+## 6. CONCLUSION
+# - Cascade: correct and tested (Lead cascades all, delete-orphan to CompanyInsight, LeadScore,
+#   OutreachCampaign; verified by test_cascade_foreign_keys). All related model files 100% covered.
+# - Schemas: active app/schemas/ package sound (94-100% coverage). Standalone legacy app/schemas.py
+#   is 0% covered and shadowed — candidate for removal or explicit deprecation (GAP-16).
+# - Known AI defects: four open (DEF-06/07/08/09). DEF-09 (bridge worker, 0% coverage) and
+#   DEF-08 (sub-85% accuracy on synthetic data) are highest-severity open items. DEF-06/07 relate
+#   to inference latency under load.
+#
+# No changes were made — read-only review. Re-verify with: pytest tests/ and
+# pytest tests --cov=app --cov-report=term-missing. Compare missing-statements against this gaplist.
