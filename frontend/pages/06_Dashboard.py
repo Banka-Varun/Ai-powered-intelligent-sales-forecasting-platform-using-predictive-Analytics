@@ -34,7 +34,7 @@ def get(path, params=None, allow_missing=False):
 
 health = get('/health')
 if not isinstance(health, dict) or health.get('status') != 'ok':
-    st.error('Backend health check failed. Start the SalesGenie backend on port 8018 and refresh.'); st.stop()
+    st.error('Backend health check failed. Check the configured backend URL and refresh.'); st.stop()
 st.success('Connected to local SalesGenie backend')
 first = get('/api/leads', {'page': 1, 'page_size': 100})
 if not isinstance(first, dict) or not isinstance(first.get('items'), list):
@@ -42,7 +42,7 @@ if not isinstance(first, dict) or not isinstance(first.get('items'), list):
 leads = first['items']; total = int(first.get('total', len(leads)))
 # Avoid large numbers of calls in a presentation; clearly label any truncation.
 if total > len(leads):
-    st.warning(f'Showing the first {len(leads)} of {total} leads returned by the API.')
+    st.warning(f'Detailed views show the first {len(leads)} of {total} leads. Database-wide analytics are shown separately.')
 if not leads:
     st.info('No leads yet. Create leads in the SalesGenie application and refresh.'); st.stop()
 # Load detail data in one request rather than four per lead.
@@ -85,6 +85,19 @@ if errors:
 
 analytics_summary = get('/api/analytics/summary', {'active_only': str(active_only).lower()})
 
+if not isinstance(analytics_summary, dict):
+    st.warning(
+        'Database-wide analytics are unavailable. '
+        'Statistics below cover displayed records only.'
+    )
+
+if (stage or industry) and total > len(leads):
+    st.warning(
+        'Stage and industry filters apply only to the '
+        'loaded records, not the entire database.'
+    )
+
+
 overview_tab, pipeline_tab, activity_tab, details_tab = st.tabs([
     "Overview",
     "Pipeline",
@@ -99,17 +112,17 @@ with overview_tab:
     converted = int((view['Status'] == 'Converted').sum())
 
     # Keep KPIs consistent with charts when the loaded records are truncated or filtered.
-    if isinstance(analytics_summary, dict) and not stage and not industry and total == len(leads):
+    if isinstance(analytics_summary, dict) and not stage and not industry:
         count = analytics_summary['total_leads']
         active = analytics_summary['active_leads']
         qualified = analytics_summary['qualified_leads']
         converted = analytics_summary['converted_leads']
         engagement = analytics_summary['average_engagement']
-        source = 'Live Analytics API'
+        source = 'All matching stored leads — Analytics API'
     else:
         active = int(view['Active'].sum())
         engagement = view['Engagement'].mean() if count else None
-        source = 'Filtered dashboard records'
+        source = 'Displayed records only — not database-wide totals'
 
     cols = [*st.columns(3), *st.columns(2)]
     cols[0].metric('Total leads', count)
@@ -127,7 +140,7 @@ with overview_tab:
     value_total = sum(known_values) if known_values else None
     known_count = len(known_values)
     missing_count = len(values) - known_count
-    scope = 'Displayed leads, respecting dashboard filters'
+    scope = 'Displayed leads only, respecting dashboard filters'
     if isinstance(analytics_summary, dict) and not stage and not industry and 'open_pipeline_value_inr' in analytics_summary:
         value_total = analytics_summary['open_pipeline_value_inr']
         known_count = analytics_summary['open_pipeline_known_values']
@@ -139,8 +152,19 @@ with overview_tab:
     missing_col.metric('Open leads without estimates', missing_count)
     st.caption(f'{scope}. Active, non-converted leads only. Known subtotal, not realized revenue; missing values are excluded.')
 
-    if view.empty:
-        st.info('No leads match the selected filters.'); st.stop()
+    if count == 0:
+        st.info('No leads found within the current data scope.'); st.stop()
+
+    full_scope = (
+        isinstance(analytics_summary, dict)
+        and not stage and not industry
+    )
+
+    st.caption(
+        'Distribution charts cover all matching stored leads.'
+        if full_scope else
+        'Distribution charts cover displayed records only.'
+    )
 
     st.divider()
     chart1, chart2 = st.columns(2)
@@ -148,7 +172,11 @@ with overview_tab:
     with chart1:
         st.subheader("Lead status distribution")
 
-        status_data = view["Status"].value_counts().rename_axis(
+        status_counts = (
+            pd.Series(analytics_summary["pipeline_distribution"], dtype=int)
+            if full_scope else view["Status"].value_counts()
+        )
+        status_data = status_counts[status_counts > 0].rename_axis(
             "Status"
         ).reset_index(name="Leads")
 
@@ -201,7 +229,11 @@ with overview_tab:
     with chart2:
         st.subheader("Leads by industry")
 
-        industry_data = view["Industry"].value_counts().rename_axis(
+        industry_counts = (
+            pd.Series(analytics_summary["industry_distribution"], dtype=int)
+            if full_scope else view["Industry"].value_counts()
+        )
+        industry_data = industry_counts.rename_axis(
             "Industry"
         ).reset_index(name="Leads")
 
@@ -288,7 +320,7 @@ with pipeline_tab:
     with left:
         st.subheader('Pipeline by stage')
         stages = pd.DataFrame({'Stage':['New','Contacted','Qualified','Converted']})
-        stages['Leads'] = stages['Stage'].map(view['Status'].value_counts()).fillna(0).astype(int)
+        stages['Leads'] = stages['Stage'].map(status_counts).fillna(0).astype(int)
         bars = alt.Chart(stages).mark_bar(cornerRadiusTopLeft=5,cornerRadiusTopRight=5).encode(
             x=alt.X('Stage:N',sort=['New','Contacted','Qualified','Converted'],title=None),
             y=alt.Y('Leads:Q',axis=alt.Axis(tickMinStep=1),title='Lead count'),

@@ -6,16 +6,19 @@ from frontend.components.style import hero
 
 hero('Lead Management', 'Create, organize, and qualify the prospect records that power SalesGenie AI.')
 try:
-    response = call('GET', '/api/leads', params={'page_size': 100})
+    summary = call('GET', '/api/analytics/summary')
 except ApiError as exc:
     st.error(str(exc))
     st.stop()
-leads = response['items']
 
 k1, k2, k3 = st.columns(3)
-k1.metric('Total prospects', response['total'])
-k2.metric('Active leads', sum(l['is_active'] for l in leads))
-k3.metric('Qualified / Converted', sum(l['lead_status'] in ('Qualified', 'Converted') for l in leads))
+k1.metric('Total prospects', summary['total_leads'])
+k2.metric('Active leads', summary['active_leads'])
+k3.metric(
+    'Qualified / Converted',
+    summary['qualified_leads'] + summary['converted_leads']
+)
+st.caption('Statistics cover all stored prospects.')
 
 tab_list, tab_new, tab_import = st.tabs(['Prospect directory', 'Add lead', 'CSV import'])
 with tab_list:
