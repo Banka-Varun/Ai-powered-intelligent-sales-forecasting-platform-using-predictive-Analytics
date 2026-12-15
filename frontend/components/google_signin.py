@@ -20,43 +20,17 @@ def render_google_signin():
                     opacity:0.2;"></div>
     </div>
     """, unsafe_allow_html=True)
-
-
-    st.markdown("""
-    <style>
-
-    [data-testid="stLinkButton"] a {
-        display: flex !important;
-        justify-content: center !important;
-        align-items: center !important;
-        gap: 8px !important;
-    }
-
-    [data-testid="stLinkButton"] a > div {
-        flex: 0 1 auto !important;
-        width: auto !important;
-    }
-
-    [data-testid="stLinkButton"] a::before {
-        content: "";
-        display: inline-block;
-        width: 20px;
-        height: 20px;
-        flex-shrink: 0;
-        background: url("https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg")
-                    center / contain no-repeat;
-    }
-    </style>
-    """, unsafe_allow_html=True)
-
-    st.link_button(
-        "Continue with Google",
-        GOOGLE_AUTH_URL,
-        use_container_width=True,
+    
+    st.markdown(
+        f'<a href="{GOOGLE_AUTH_URL}" target="_self" rel="noopener" '
+        'style="display:flex;align-items:center;justify-content:center;gap:10px;'
+        'width:100%;padding:0.55rem 1rem;border:1px solid #dadce0;border-radius:8px;'
+        'background:#ffffff;color:#1f1f1f;text-decoration:none;font-weight:600;">'
+        '<img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" '
+        'width="20" height="20" alt="" />'
+        '<span>Continue with Google</span></a>',
+        unsafe_allow_html=True,
     )
-
-
-
 
 def handle_google_signin():
     status = st.query_params.get("google_status")
