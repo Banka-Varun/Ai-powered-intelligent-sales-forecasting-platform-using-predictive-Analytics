@@ -6,7 +6,7 @@ import streamlit as st
 import altair as alt
 from frontend.components.api import auth_headers
 
-BASE = os.getenv('SALES_API_URL', 'http://127.0.0.1:8018').rstrip('/')
+BASE = os.getenv('SALES_API_URL', 'http://127.0.0.1:8000').rstrip('/')
 # Restrict this presentation utility to the local backend.
 from urllib.parse import urlparse
 if urlparse(BASE).hostname not in ('127.0.0.1', 'localhost', '::1') and BASE != 'http://backend:8000':
