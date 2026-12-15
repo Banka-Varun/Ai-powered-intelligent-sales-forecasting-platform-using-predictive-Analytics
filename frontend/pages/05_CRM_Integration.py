@@ -10,7 +10,7 @@ from typing import Any
 
 import requests
 import streamlit as st
-from frontend.components.api import API_URL, auth_headers
+from frontend.components.api import API_URL, request_api
 
 is_admin = st.session_state.get("salesgenie_user_role") == "admin"
 
@@ -45,8 +45,7 @@ st.markdown('''<div class="hero"><h1>SalesGenie AI · Module 5</h1>
 def call_api(method: str, path: str, *, payload: dict | None = None,
              params: dict | None = None, admin: bool = False) -> tuple[int | None, Any]:
     """Return (status, decoded body). Never silently imply CRM writes succeeded."""
-    base = API_URL
-    headers = {"Accept": "application/json", **auth_headers()}
+    headers = {"Accept": "application/json"}
     if payload is not None:
         headers["Content-Type"] = "application/json"
     if admin:
@@ -54,8 +53,8 @@ def call_api(method: str, path: str, *, payload: dict | None = None,
         if key:
             headers["X-CRM-Admin-Key"] = key
     try:
-        resp = requests.request(method, f"{base}{path}", json=payload, params=params,
-                                headers=headers, timeout=20, allow_redirects=False)
+        resp = request_api(method, path, json=payload, params=params,
+                           headers=headers, timeout=20)
         try:
             data = resp.json()
         except ValueError:
