@@ -8,6 +8,17 @@ from frontend.components.google_signin import (
 
 
 def login_page():
+    st.markdown("""
+        <style>
+        [data-testid="stSidebar"],
+        [data-testid="stSidebarCollapsedControl"],
+        [data-testid="stExpandSidebarButton"],
+        [data-testid="collapsedControl"] {
+            display: none !important;
+        }
+        </style>
+        """, unsafe_allow_html=True)
+
     hero('◈ SalesGenie AI', 'Intelligent Sales & Predictive Analytics')
     _, panel, _ = st.columns([1, 2, 1])
     with panel:
