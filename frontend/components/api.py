@@ -77,41 +77,115 @@ def get_leads(page_size=100):
     )['items']
 
 
-def lead_picker(key='selected_lead'):
-    try:
-        leads = get_leads()
+def paginated_leads(key, search="", lead_status=None,
+                    industry=None, default_size=25):
+    page_key = f"{key}_page"
+    filters_key = f"{key}_filters"
 
+    page_size = st.selectbox(
+        "Records per page",
+        [10, 25, 50, 100],
+        index=[10, 25, 50, 100].index(default_size),
+        key=f"{key}_size"
+    )
+
+    filters = (search, lead_status, industry, page_size)
+
+    if st.session_state.get(filters_key) != filters:
+        st.session_state[page_key] = 1
+        st.session_state[filters_key] = filters
+
+    page = max(1, st.session_state.get(page_key, 1))
+
+    params = {
+        "page": page,
+        "page_size": page_size,
+        "search": search.strip() or None,
+        "lead_status": lead_status,
+        "industry": industry
+    }
+
+    params = {k: v for k, v in params.items() if v is not None}
+
+    result = call("GET", "/api/leads", params=params)
+    total = result["total"]
+    total_pages = max(1, (total + page_size - 1) // page_size)
+
+    if page > total_pages:
+        page = total_pages
+        st.session_state[page_key] = page
+        params["page"] = page
+        result = call("GET", "/api/leads", params=params)
+        total = result["total"]
+        total_pages = max(1, (total + page_size - 1) // page_size)
+
+    st.session_state[page_key] = page
+
+    first = (page - 1) * page_size + 1 if result["items"] else 0
+    last = first + len(result["items"]) - 1 if result["items"] else 0
+
+    st.caption(f"Showing {first}-{last} of {total} prospects")
+
+    previous, indicator, following = st.columns([1, 2, 1])
+
+    if previous.button(
+        "Previous", key=f"{key}_previous", disabled=page <= 1
+    ):
+        st.session_state[page_key] = page - 1
+        st.rerun()
+
+    indicator.caption(f"Page {page} of {total_pages}")
+
+    if following.button(
+        "Next", key=f"{key}_next", disabled=page >= total_pages
+    ):
+        st.session_state[page_key] = page + 1
+        st.rerun()
+
+    return result
+
+
+def lead_picker(key="selected_lead"):
+    search = st.text_input(
+        "Search prospects",
+        placeholder="Company, contact, or email",
+        key=f"{key}_search"
+    )
+
+    try:
+        result = paginated_leads(
+            f"{key}_pagination", search=search
+        )
+        leads = result["items"]
     except ApiError as exc:
         st.error(str(exc))
         st.stop()
 
     if not leads:
-        st.info(
-            'No leads yet. Add your first prospect in Lead Management.'
-        )
+        st.info("No prospects found. Try another search or add a lead.")
         st.stop()
 
-    ids = [lead['lead_id'] for lead in leads]
-
     name_map = {
-        l['lead_id']:
-        f"{l['company_name']} · "
-        f"{l.get('contact_name') or 'Contact not added'} "
-        f"(#{l['lead_id']})"
-        for l in leads
+        lead["lead_id"]:
+        f"{lead['company_name']} · "
+        f"{lead.get('contact_name') or 'Contact not added'} "
+        f"(#{lead['lead_id']})"
+        for lead in leads
     }
 
+    ids = list(name_map)
+
+    if st.session_state.get(key) not in ids:
+        st.session_state.pop(key, None)
+
     chosen = st.selectbox(
-        'Select prospect',
+        "Select prospect",
         ids,
-        format_func=lambda x: name_map[x],
+        format_func=lambda value: name_map[value],
         key=key
     )
 
-    return next(
-        l for l in leads
-        if l['lead_id'] == chosen
-    )
+    return next(lead for lead in leads if lead["lead_id"] == chosen)
 
 
 def show_factors(items):
