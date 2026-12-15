@@ -11,6 +11,10 @@ from typing import Any
 import requests
 import streamlit as st
 from frontend.components.api import API_URL, request_api
+from frontend.components.crm_state import (
+    update_crm_context,
+    reset_live_confirmation,
+)
 
 is_admin = st.session_state.get("salesgenie_user_role") == "admin"
 
@@ -128,6 +132,8 @@ with st.sidebar:
 lead_id = int(st.session_state["m5_lead_id"])
 provider = st.session_state["m5_provider"]
 
+update_crm_context(st.session_state, lead_id, provider)
+
 tab_names = [
     "📞 Conversation",
     "📚 History",
@@ -159,12 +165,14 @@ with tabs[0]:
         if show_result(code, body, title="Conversation summarization") and isinstance(body, dict):
             display_summary(body)
             st.session_state["m5_last_summary"] = body
+            st.session_state.pop("m5_interactions", None)
     st.caption("The model/service handles summarization. This page only submits requests and displays the backend result.")
 
 with tabs[1]:
     st.header("Stored interactions")
     st.write(f"Showing saved interactions linked to **Lead ID {lead_id}**.")
     if st.button("Refresh interaction history", key="refresh_interactions"):
+        st.session_state.pop("m5_interactions", None)
         code, body = call_api("GET", "/api/interactions", params={"lead_id": lead_id})
         if show_result(code, body, title="Interaction history") and isinstance(body, list):
             st.session_state["m5_interactions"] = body
@@ -175,7 +183,7 @@ with tabs[1]:
                 display_summary(item)
     else:
         st.info("Click Refresh interaction history after saving a summary.")
-    interaction_id = st.number_input("Retrieve an interaction by ID", min_value=1, value=1, step=1)
+    interaction_id = st.number_input("Retrieve an interaction by ID", min_value=1, value=1, step=1, key="m5_interaction_id")
     if st.button("Get interaction details"):
         code, body = call_api("GET", f"/api/interactions/{int(interaction_id)}")
         if show_result(code, body, title="Interaction details") and isinstance(body, dict):
@@ -197,7 +205,9 @@ with tabs[2]:
         code, body = call_api("POST", f"/api/crm/activities/{lead_id}", payload=payload)
         if show_result(code, body, title="Create activity") and isinstance(body, dict):
             st.session_state["m5_last_activity_id"] = body.get("activity_id") or body.get("id")
+            st.session_state.pop("m5_activities", None)
     if st.button("Load activities for this lead"):
+        st.session_state.pop("m5_activities", None)
         code, body = call_api("GET", f"/api/crm/activities/{lead_id}")
         if show_result(code, body, title="Activity list") and isinstance(body, list):
             st.session_state["m5_activities"] = body
@@ -206,9 +216,10 @@ with tabs[2]:
     if is_admin:
         st.divider()
         st.subheader("Synchronize an activity to selected CRM")
-        activity_id = st.number_input("Activity ID", min_value=1, value=int(st.session_state.get("m5_last_activity_id") or 1), step=1)
+        activity_id = st.number_input("Activity ID", min_value=1, value=int(st.session_state.get("m5_last_activity_id") or 1), step=1, key="m5_activity_id")
         st.write("Start with a **dry-run**; the backend requires a previously live-synchronized lead/contact for this action.")
         if st.button("Try activity sync (dry-run)"):
+            st.session_state.pop("m5_logs", None)
             code, body = call_api("POST", f"/api/crm/activities/{int(activity_id)}/sync/{provider}",
                                   payload={"dry_run": True, "confirm_live": False})
             show_result(code, body, title="Activity sync preview")
@@ -229,6 +240,8 @@ with tabs[3]:
         st.divider()
         st.subheader("3. Synchronize lead/contact")
         if st.button("Run SAFE lead sync (dry-run)", type="primary"):
+            st.session_state.pop("m5_logs", None)
+            st.session_state.pop("m5_last_sync", None)
             code, body = call_api("POST", f"/api/crm/sync/{provider}/{lead_id}",
                                   payload={"dry_run": True, "confirm_live": False})
             if show_result(code, body, title="Dry-run lead sync") and isinstance(body, dict):
@@ -242,6 +255,7 @@ with tabs[3]:
             st.warning("These mappings apply to Salesforce **Lead.Status** or HubSpot **Contact lifecycle stage** — not opportunity/deal pipeline stages.")
     if is_admin:
         if st.button("Try stage sync (dry-run)"):
+            st.session_state.pop("m5_logs", None)
             code, body = call_api("POST", f"/api/crm/deal-stages/{lead_id}/sync/{provider}",
                                   payload={"dry_run": True, "confirm_live": False})
             show_result(code, body, title="Stage sync preview")
@@ -250,12 +264,25 @@ with tabs[3]:
             st.error("This can create or update real records in your connected Salesforce/HubSpot account. Do not run against customer or production data.")
             st.markdown("**Before enabling:** verify server `.env` configuration, valid provider token, allowed scopes, test lead, CRM admin key, and your mentor/team's approval.")
             st.caption("The backend determines whether live sync is allowed; this UI cannot enable it.")
-            live_kind = st.selectbox("Live operation", ["Lead/contact", "CRM activity", "Lead status"])
-            live_activity_id = st.number_input("Live activity ID (only if Activity selected)", min_value=1, value=1, step=1)
+            live_kind = st.selectbox(
+                "Live operation",
+                ["Lead/contact", "CRM activity", "Lead status"],
+                key="m5_live_kind",
+                on_change=reset_live_confirmation,
+                args=(st.session_state,),
+            )
+            live_activity_id = st.number_input(
+                "Live activity ID (only if Activity selected)",
+                min_value=1, value=1, step=1,
+                key="m5_live_activity_id",
+                on_change=reset_live_confirmation,
+                args=(st.session_state,),
+            )
             acknowledge = st.checkbox("I am using a CRM sandbox/test account and understand this will write to it", key="m5_ack_live")
             confirm = st.text_input("Type LIVE SYNC to unlock the button", key="m5_confirm_phrase")
             ready = bool(acknowledge and confirm == "LIVE SYNC" and st.session_state.get("m5_admin_key"))
             if st.button("Execute LIVE CRM write", disabled=not ready, type="secondary"):
+                st.session_state.pop("m5_logs", None)
                 if live_kind == "Lead/contact":
                     path = f"/api/crm/sync/{provider}/{lead_id}"
                 elif live_kind == "CRM activity":
@@ -277,6 +304,7 @@ if is_admin:
         st.header("Sync logs & evaluation evidence")
         st.caption("CRM logs require a configured server-side admin key and the matching key entered in the sidebar.")
         if st.button("Read lead CRM sync logs", type="primary"):
+            st.session_state.pop("m5_logs", None)
             code, body = call_api("GET", f"/api/crm/logs/{lead_id}", admin=True)
             if show_result(code, body, title="Audit history") and isinstance(body, list):
                 st.session_state["m5_logs"] = body
