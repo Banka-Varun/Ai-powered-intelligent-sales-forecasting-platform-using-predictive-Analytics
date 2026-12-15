@@ -1,39 +1,29 @@
-# Node
-frontend/node_modules/
-frontend/dist/
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.hubspot.example
+.streamlit/secrets.toml
 
-# Java / Spring Boot
-target/
-.mvn/
-*.class
-*.jar
-*.war
-
-# IDE
-.settings/
-.project
-.classpath
-.idea/
-*.iml
-.vscode/
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Python
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
+# Virtual environment
 .venv/
 venv/
-env/
 
-# Secrets — NEVER commit these
-.env
-*.env
-python-ai/.env
+# Local databases
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
 
-# Shortcuts
-*.lnk
+# Python cache
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# Backups
+*.bak
+milestone3_backup/
+
+# Deployment configuration
+.vercel/
