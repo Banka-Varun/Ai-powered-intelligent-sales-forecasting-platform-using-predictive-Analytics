@@ -22,27 +22,35 @@ def auth_headers():
     return {'Authorization': f'Bearer {token}'} if token else {}
 
 
-def call(method, path, **kwargs):
+def request_api(method, path, *, timeout=None, **kwargs):
+    """Shared authenticated HTTP transport."""
+    if not path.startswith('/') or path.startswith('//'):
+        raise ValueError("API path must be relative to the configured backend.")
+
     headers = dict(kwargs.pop('headers', {}) or {})
     headers.update(auth_headers())
     kwargs.pop('allow_redirects', None)
-    try:
-        # Allow more time for Gemini AI email generation
+
+    if timeout is None:
         timeout = 120 if path.startswith('/api/outreach') else 25
 
-        response = requests.request(
-            method,
-            API_URL + path,
-            timeout=timeout,
-            headers=headers,
-            allow_redirects=False,
-            **kwargs
-        )
+    return requests.request(
+        method,
+        API_URL + path,
+        timeout=timeout,
+        headers=headers,
+        allow_redirects=False,
+        **kwargs
+    )
 
+
+def call(method, path, **kwargs):
+    try:
+        response = request_api(method, path, **kwargs)
     except requests.RequestException as exc:
         raise ApiError(
             f'Backend unavailable at {API_URL}. '
-            f'Start run_backend.bat first. ({exc})'
+            'Check that the configured SalesGenie backend is running.'
         ) from exc
 
     if not response.ok:

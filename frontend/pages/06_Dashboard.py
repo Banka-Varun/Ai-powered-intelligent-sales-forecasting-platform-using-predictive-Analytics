@@ -1,12 +1,11 @@
 """Standalone, read-only presentation dashboard for SalesGenie AI."""
-import os
 import pandas as pd
 import requests
 import streamlit as st
 import altair as alt
-from frontend.components.api import auth_headers
+from frontend.components.api import API_URL, request_api
 
-BASE = os.getenv('SALES_API_URL', 'http://127.0.0.1:8000').rstrip('/')
+BASE = API_URL
 # Restrict this presentation utility to the local backend.
 from urllib.parse import urlparse
 if urlparse(BASE).hostname not in ('127.0.0.1', 'localhost', '::1') and BASE != 'http://backend:8000':
@@ -23,7 +22,7 @@ with st.sidebar:
 errors = []
 def get(path, params=None, allow_missing=False):
     try:
-        response = requests.get(BASE + path, params=params, timeout=5, headers=auth_headers(), allow_redirects=False)
+        response = request_api('GET', path, params=params, timeout=5)
         if allow_missing and response.status_code == 404:
             return None
         response.raise_for_status()
@@ -34,7 +33,7 @@ def get(path, params=None, allow_missing=False):
 
 health = get('/health')
 if not isinstance(health, dict) or health.get('status') != 'ok':
-    st.error('Backend health check failed. Check the configured backend URL and refresh.'); st.stop()
+    st.error(f'Backend health check failed at {BASE}. Check the backend and refresh.'); st.stop()
 st.success('Connected to local SalesGenie backend')
 first = get('/api/leads', {'page': 1, 'page_size': 100})
 if not isinstance(first, dict) or not isinstance(first.get('items'), list):
