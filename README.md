@@ -143,12 +143,14 @@ Open another terminal:
 
 ## API Documentation
 
+Project documentation is organized in [`docs/project-documentation/`](docs/project-documentation/README.md).
+
 The backend provides REST APIs for lead management, intelligence, outreach, scoring, authentication, CRM integrations, conversations, activities, and analytics.
 
 Detailed endpoint specifications are available in:
 
-- [`docs/API_DOCUMENTATION.md`](docs/API_DOCUMENTATION.md)
-- [`docs/API_CONTRACTS.md`](docs/API_CONTRACTS.md)
+- [`docs/project-documentation/API_REFERENCE.md`](docs/project-documentation/API_REFERENCE.md)
+- [`docs/project-documentation/`](docs/project-documentation/README.md) — user, deployment and known-issues documentation
 
 Interactive API documentation is available through FastAPI Swagger UI at `/docs`.
 

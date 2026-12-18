@@ -235,8 +235,7 @@ Analytics are based on the records available in the configured database.
 
 For detailed API requests and responses, refer to:
 
-- `docs/API_DOCUMENTATION.md`
-- `docs/API_CONTRACTS.md`
+- [`API Reference`](API_REFERENCE.md) — consolidated endpoint and request/response documentation.
 
 ---
 
