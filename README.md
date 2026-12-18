@@ -1,11 +1,11 @@
 # SalesGenie AI
 
-**AI-Powered Intelligent Sales Forecasting Platform Using Predictive Analytics**  
-**Current scope:** Four-module application | **Frontend:** Streamlit | **Backend:** FastAPI
+**AI-Powered Intelligent Sales Forecasting Platform Using Predictive Analytics**
+**Current scope:** Expanded sales platform with six functional areas and supporting services | **Frontend:** Streamlit | **Backend:** FastAPI
 
 SalesGenie AI is a sales-lead management and decision-support prototype. It helps users manage prospects, review structured lead intelligence, draft outreach emails, and prioritize follow-ups using transparent scoring and an optional demonstration predictive model.
 
-> **Project scope and accuracy:** The current application implements the four modules documented below. Its lead-intelligence rules use the information entered by users; they do not perform independent company research. The predictive model, when trained, uses **synthetic demonstration data** and is **not a validated real-world sales forecast**.
+> **Project scope and accuracy:** The application retains the original four sales modules and adds CRM integrations, conversation intelligence, CRM activities, authentication, access management, and analytics. Its lead-intelligence rules use the information entered by users; they do not perform independent company research. The predictive model, when trained, uses **synthetic demonstration data** and is **not a validated real-world sales forecast**.
 
 ## Features
 
@@ -14,7 +14,7 @@ SalesGenie AI is a sales-lead management and decision-support prototype. It help
 | **1** | **Lead Management** | Create, list, search, filter, update, delete, and CSV-import leads; detect duplicates. |
 | **2** | **Lead Intelligence** | Summarize submitted lead information; identify possible needs, opportunities, and information gaps; calculate an explainable qualification score. |
 | **3** | **AI Outreach** | Generate and save reviewable email **drafts** with selectable tone, goal, and length. Uses an optional configured LLM provider or a local template fallback. **Does not send emails.** |
-| **4** | **Lead Scoring & Recommendations** | Calculate a rules-based 0–100 priority score, display its contributing factors, estimate a demonstration conversion probability, and recommend a next action. |
+| **4** | **Lead Scoring & Recommendations** | Calculate a rules-based 0â€“100 priority score, display its contributing factors, estimate a demonstration conversion probability, and recommend a next action. |
 
 ## Technology stack
 
@@ -57,30 +57,30 @@ FastAPI application (app/main.py)
 
 ```text
 .
-├── app/
-│   ├── main.py                  # FastAPI entry point and router registration
-│   ├── config.py                # Environment settings
-│   ├── database.py              # SQLAlchemy engine and DB dependency
-│   ├── routers/                 # HTTP routes for Modules 1–4
-│   ├── schemas/                 # Pydantic API models
-│   ├── services/                # Business logic
-│   ├── models/                  # SQLAlchemy entities
-│   ├── ml/                      # Training, prediction, evaluation helpers
-│   └── utils/
-├── frontend/
-│   ├── Home.py                  # Current Streamlit entry point
-│   ├── pages/                   # Four module pages
-│   └── components/              # Shared API client and UI styles
-├── migrations/                  # Alembic revisions and configuration
-├── data/                        # CSV examples and synthetic training data
-├── tests/                       # Automated tests
-├── .env.example                 # Example local configuration
-├── alembic.ini
-├── requirements.txt
-├── run_backend.bat
-├── run_frontend.bat
-├── docker-compose.yml
-└── README.md
+|-- app/
+|   |-- main.py
+|   |-- config.py
+|   |-- database.py
+|   |-- routers/
+|   |-- schemas/
+|   |-- services/
+|   |-- models/
+|   |-- ml/
+|   `-- utils/
+|-- frontend/
+|   |-- Home.py
+|   |-- pages/
+|   `-- components/
+|-- migrations/
+|-- data/
+|-- tests/
+|-- .env.example
+|-- alembic.ini
+|-- requirements.txt
+|-- run_backend.bat
+|-- run_frontend.bat
+|-- docker-compose.yml
+`-- README.md
 ```
 
 ## Local setup (Windows CMD / PowerShell)
@@ -135,7 +135,7 @@ In the first terminal:
 - Interactive Swagger UI: <http://127.0.0.1:8000/docs>
 - OpenAPI specification: <http://127.0.0.1:8000/openapi.json>
 
-The health endpoint reports `active_modules: 4` when this four-module app is running.
+The current backend health response reports `active_modules: 5`. This value is application-reported and is not the total number of registered API paths.
 
 ### 6. Start the **correct** Streamlit frontend
 
@@ -151,9 +151,9 @@ Open <http://localhost:8501>. Alternatively, use `run_frontend.bat` after instal
 
 ## API reference
 
-All four module APIs are available from the FastAPI Swagger interface at `/docs`.
+The registered APIs are available from the FastAPI Swagger interface at `/docs`.
 
-### Module 1 — Lead Management
+### Module 1 â€” Lead Management
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
@@ -194,7 +194,7 @@ Northstar Retail,Retail,Asha Menon,asha@example.com,555-0101,New,51-200,65,Websi
 
 CSV imports support `duplicate_policy=reject`, `skip`, or `update_existing`. Import processing reports inserted, rejected, duplicate, updated, and skipped rows. **Note:** Some older CSV example/template files may contain fields that the current lead schema no longer accepts; the header above matches the current implementation.
 
-### Module 2 — Lead Intelligence
+### Module 2 â€” Lead Intelligence
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
@@ -203,7 +203,7 @@ CSV imports support `duplicate_policy=reject`, `skip`, or `update_existing`. Imp
 
 Results include a company summary, general industry context, potential needs and opportunities, observations, information gaps, and rule-based qualification factors. Company facts are **not independently verified**.
 
-### Module 3 — AI Outreach
+### Module 3 â€” AI Outreach
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
@@ -225,7 +225,7 @@ Supported tones: `Professional`, `Friendly`, `Concise`, `Persuasive`; goals: `In
 
 The application **creates drafts only**. An optional configured LLM provider can generate the content; the system falls back to a local template when a provider is not configured or is unavailable. No emails are automatically sent.
 
-### Module 4 — Lead Scoring & Recommendations
+### Module 4 â€” Lead Scoring & Recommendations
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
@@ -235,7 +235,32 @@ The application **creates drafts only**. An optional configured LLM provider can
 
 The module distinguishes its **explainable rules-based priority score** from its **demonstration conversion estimate**. If a trained synthetic-demo model is unavailable, prediction uses a labeled heuristic fallback. For a lead already marked `Converted`, the displayed 100% reflects its recorded status rather than a forecast.
 
-### System endpoint
+### Additional Platform Capabilities
+
+### Authentication and Access Management
+
+The API supports username/password login, browser-session login, logout, current-user lookup, and administrator-managed access requests. Authentication uses JWT bearer tokens or the HTTP-only salesgenie_session cookie. Roles include sales and admin; access is restricted according to role and lead ownership.
+
+Google authentication routes support the configured OAuth flow. Google sign-in requires valid provider configuration and administrator approval.
+
+### CRM Integrations
+
+CRM endpoints support field mappings, synchronization previews, synchronization logs, Salesforce record pulls, and deal-stage synchronization. CRM synchronization defaults to dry-run mode. Live operations require explicit confirmation and valid provider configuration.
+
+**HubSpot local limitation:** In the current local authentication demo, the HubSpot router is disabled by a dependency that returns HTTP 503 after administrator authorization. Its registered routes should not be treated as operational in this environment.
+
+### Conversation Intelligence and Activities
+
+The conversation endpoint accepts transcripts for summarization. Saved interactions can be listed and retrieved. CRM activities support call, meeting, task, and note types, with provider synchronization routes.
+
+### Analytics
+
+Analytics endpoints provide summary metrics, response-time information, and lead-level details. Lead-level analytics require between 1 and 100 lead IDs.
+
+### Complete API Documentation
+
+See [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) for the endpoint inventory, request constraints, authentication guidance, integration limitations, and Swagger links.
+## System endpoint
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
@@ -291,4 +316,4 @@ For manual testing, first create a prospect from the Lead Management page, then 
 
 ---
 
-**SalesGenie AI — Four-module FastAPI + Streamlit prototype.**
+**SalesGenie AI — FastAPI + Streamlit sales platform.**
