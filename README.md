@@ -1,66 +1,67 @@
 # SalesGenie AI
 
 **AI-Powered Intelligent Sales Forecasting Platform Using Predictive Analytics**
-**Current scope:** Expanded sales platform with six functional areas and supporting services | **Frontend:** Streamlit | **Backend:** FastAPI
 
-SalesGenie AI is a sales-lead management and decision-support prototype. It helps users manage prospects, review structured lead intelligence, draft outreach emails, and prioritize follow-ups using transparent scoring and an optional demonstration predictive model.
-
-> **Project scope and accuracy:** The application retains the original four sales modules and adds CRM integrations, conversation intelligence, CRM activities, authentication, access management, and analytics. Its lead-intelligence rules use the information entered by users; they do not perform independent company research. The predictive model, when trained, uses **synthetic demonstration data** and is **not a validated real-world sales forecast**.
+SalesGenie AI is an intelligent sales management and decision-support platform built using **FastAPI, Streamlit, SQLAlchemy, and Machine Learning**. It helps sales teams manage leads, analyze prospects, generate outreach drafts, prioritize opportunities, integrate CRM systems, and monitor sales performance.
 
 ## Features
 
-| Module | Feature | What it does |
-| --- | --- | --- |
-| **1** | **Lead Management** | Create, list, search, filter, update, delete, and CSV-import leads; detect duplicates. |
-| **2** | **Lead Intelligence** | Summarize submitted lead information; identify possible needs, opportunities, and information gaps; calculate an explainable qualification score. |
-| **3** | **AI Outreach** | Generate and save reviewable email **drafts** with selectable tone, goal, and length. Uses an optional configured LLM provider or a local template fallback. **Does not send emails.** |
-| **4** | **Lead Scoring & Recommendations** | Calculate a rules-based 0â€“100 priority score, display its contributing factors, estimate a demonstration conversion probability, and recommend a next action. |
+| Module | Description |
+|---|---|
+| Lead Management | Create, update, search, filter, delete, and import leads through CSV. |
+| Lead Intelligence | Analyze lead information and identify potential opportunities and information gaps. |
+| AI Outreach | Generate personalized email drafts with configurable tone and communication goals. |
+| Lead Scoring | Calculate explainable priority scores and demonstration conversion estimates. |
+| CRM Integration | Support Salesforce and HubSpot integration components, mappings, and synchronization workflows. |
+| Conversation Intelligence | Process conversation transcripts and maintain customer interaction records. |
+| CRM Activities | Manage calls, meetings, tasks, and notes. |
+| Analytics | Monitor sales metrics, lead performance, and response-time information. |
+| Authentication | JWT-based authentication, session management, and role-based access control. |
 
-## Technology stack
+## Technology Stack
 
-| Layer | Technology |
-| --- | --- |
-| Frontend | Python, Streamlit, Pandas, custom CSS |
-| REST API | Python, **FastAPI**, Uvicorn, Pydantic |
-| Database | SQLite by default; PostgreSQL supported via SQLAlchemy and Psycopg |
-| Data access / migrations | SQLAlchemy 2, Alembic |
-| Predictive demonstration | scikit-learn, Pandas, NumPy, Joblib |
-| Optional text generation | OpenAI-compatible LLM endpoint configured through environment variables; local template fallback |
-| Tests | pytest, FastAPI TestClient, HTTPX |
-| Optional containers | Docker, Docker Compose |
-
-**The active backend uses FastAPI, not Flask.** API routes are registered in `app/main.py` and `app/routers/`. The active frontend starts from **`frontend/Home.py`**, not the legacy root-level `frontend.py`.
+| Component | Technologies |
+|---|---|
+| Frontend | Python, Streamlit, Pandas |
+| Backend | Python, FastAPI, Uvicorn |
+| Database | SQLite, PostgreSQL |
+| ORM and Migrations | SQLAlchemy, Alembic |
+| Machine Learning | scikit-learn, NumPy, Pandas, Joblib |
+| AI Integration | Configurable LLM provider, local template fallback |
+| Testing | pytest, HTTPX, FastAPI TestClient |
+| Deployment | Docker, Docker Compose |
 
 ## Architecture
 
 ```text
-Streamlit UI (frontend/Home.py + frontend/pages/)
-                    |
-                    | HTTP / JSON (frontend/components/api.py)
-                    v
-FastAPI application (app/main.py)
-                    |
-       +------------+------------+------------+
-       |            |            |            |
-    /api/leads  /api/intelligence /api/outreach /api/scoring
-       |            |            |            |
-       +------------+------------+------------+
-                    |
-       Services / validation / ML helpers
-                    |
-        SQLAlchemy + Alembic migrations
-                    |
-           SQLite / PostgreSQL
+Streamlit Frontend
+       |
+       | HTTP / JSON
+       v
+FastAPI Backend
+       |
+       +-- Lead Management
+       +-- Lead Intelligence
+       +-- AI Outreach
+       +-- Lead Scoring
+       +-- CRM Integration
+       +-- Conversation Intelligence
+       +-- CRM Activities
+       +-- Analytics
+       |
+       v
+SQLAlchemy + Alembic
+       |
+       v
+SQLite / PostgreSQL
 ```
 
-## Project structure
+## Project Structure
 
 ```text
 .
 |-- app/
 |   |-- main.py
-|   |-- config.py
-|   |-- database.py
 |   |-- routers/
 |   |-- schemas/
 |   |-- services/
@@ -73,247 +74,115 @@ FastAPI application (app/main.py)
 |   `-- components/
 |-- migrations/
 |-- data/
+|-- artifacts/
+|-- docs/
+|   `-- backend-audits/
 |-- tests/
-|-- .env.example
-|-- alembic.ini
 |-- requirements.txt
-|-- run_backend.bat
-|-- run_frontend.bat
-|-- docker-compose.yml
+|-- alembic.ini
+|-- .env.example
 `-- README.md
 ```
 
-## Local setup (Windows CMD / PowerShell)
+## Installation and Setup
 
-### 1. Prerequisites
+**Prerequisites:** Python 3.12 recommended.
 
-- Python **3.12** recommended.
-- Git is needed only when cloning or contributing changes.
-- Optional: PostgreSQL or Docker; **neither is required** for the default SQLite setup.
+### 1. Clone the repository
 
-Open a terminal in the project root (the folder containing `requirements.txt`).
+```bash
+git clone <repository-url>
+cd <project-directory>
+```
 
-### 2. Create a virtual environment and install packages
+### 2. Create a virtual environment and install dependencies
 
-```cmd
+```bash
 py -3.12 -m venv .venv
 .venv\Scripts\python.exe -m pip install --upgrade pip
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-If `py -3.12` is unavailable, install Python 3.12 or use an existing compatible Python installation with `py -m venv .venv`.
+### 3. Configure environment variables
 
-### 3. Configure environment (optional for local SQLite)
-
-```cmd
+```bash
 copy .env.example .env
 ```
 
-By default, the application uses a local SQLite database at **`salesgenie.db` in the project root**. To connect PostgreSQL instead, set `DATABASE_URL` in your uncommitted `.env` file.
+Configure database and optional AI provider settings in `.env`. SQLite is used by default.
 
-For local operation, you can leave `LLM_PROVIDER=mock` and `LLM_API_KEY` empty; email drafts will use the local template. Do not commit `.env`, secrets, or real customer information.
+### 4. Run database migrations
 
-### 4. Initialize or migrate the database
-
-**Run migrations before starting the backend:**
-
-```cmd
+```bash
 .venv\Scripts\python.exe -m alembic upgrade head
 ```
 
-The default SQLite database file is created when migrations run against the configured database.
+### 5. Start the backend
 
-### 5. Start the FastAPI backend
-
-In the first terminal:
-
-```cmd
+```bash
 .venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-- Health check: <http://127.0.0.1:8000/health>
-- Interactive Swagger UI: <http://127.0.0.1:8000/docs>
-- OpenAPI specification: <http://127.0.0.1:8000/openapi.json>
+### 6. Start the frontend
 
-The current backend health response reports `active_modules: 5`. This value is application-reported and is not the total number of registered API paths.
+Open another terminal:
 
-### 6. Start the **correct** Streamlit frontend
-
-In a **second terminal**, from the same project root:
-
-```cmd
+```bash
 .venv\Scripts\python.exe -m streamlit run frontend/Home.py
 ```
 
-Open <http://localhost:8501>. Alternatively, use `run_frontend.bat` after installing dependencies and applying migrations. Keep the backend running in its own terminal.
+**Application URLs:**
 
-**Do not run `streamlit run frontend.py`.** The root-level `frontend.py` is a legacy entry point with incompatible API paths and response formats.
+| Service | URL |
+|---|---|
+| Streamlit Frontend | http://localhost:8501 |
+| FastAPI Backend | http://127.0.0.1:8000 |
+| API Swagger Documentation | http://127.0.0.1:8000/docs |
+| OpenAPI Specification | http://127.0.0.1:8000/openapi.json |
+| Health Check | http://127.0.0.1:8000/health |
 
-## API reference
+## API Documentation
 
-The registered APIs are available from the FastAPI Swagger interface at `/docs`.
+The backend provides REST APIs for lead management, intelligence, outreach, scoring, authentication, CRM integrations, conversations, activities, and analytics.
 
-### Module 1 â€” Lead Management
+Detailed endpoint specifications are available in:
 
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `GET` | `/api/leads` | List, search, filter, and paginate leads |
-| `POST` | `/api/leads` | Create a lead |
-| `POST` | `/api/leads/import` | Import CSV leads (`multipart/form-data`) |
-| `GET` | `/api/leads/{lead_id}` | Retrieve a lead |
-| `PATCH` | `/api/leads/{lead_id}` | Update fields on a lead |
-| `DELETE` | `/api/leads/{lead_id}` | Delete a lead |
+- [`docs/API_DOCUMENTATION.md`](docs/API_DOCUMENTATION.md)
+- [`docs/API_CONTRACTS.md`](docs/API_CONTRACTS.md)
 
-`GET /api/leads` returns a paginated object with `total`, `page`, `page_size`, and `items`. Lead identifiers use the field name **`lead_id`**, not `id`.
+Interactive API documentation is available through FastAPI Swagger UI at `/docs`.
 
-Example JSON for `POST /api/leads`:
+## Machine Learning
 
-```json
-{
-  "company_name": "Northstar Retail",
-  "industry": "Retail",
-  "contact_name": "Asha Menon",
-  "email": "asha@example.com",
-  "phone": "555-0101",
-  "company_size": "51-200",
-  "lead_status": "New",
-  "engagement_score": 65,
-  "source": "Website",
-  "notes": "Interested in a discovery call"
-}
-```
+The platform includes an optional logistic-regression demonstration model for lead conversion estimation.
 
-Allowed `lead_status` values: `New`, `Contacted`, `Qualified`, `Converted`. Engagement score must be between 0 and 100. `company_name` is required.
+Train the model using:
 
-For CSV imports, use supported headers such as:
-
-```csv
-company_name,industry,contact_name,email,phone,lead_status,company_size,engagement_score,source
-Northstar Retail,Retail,Asha Menon,asha@example.com,555-0101,New,51-200,65,Website
-```
-
-CSV imports support `duplicate_policy=reject`, `skip`, or `update_existing`. Import processing reports inserted, rejected, duplicate, updated, and skipped rows. **Note:** Some older CSV example/template files may contain fields that the current lead schema no longer accepts; the header above matches the current implementation.
-
-### Module 2 â€” Lead Intelligence
-
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `POST` | `/api/intelligence/{lead_id}/analyze` | Create and save an analysis for a lead |
-| `GET` | `/api/intelligence/{lead_id}` | Retrieve the latest saved analysis |
-
-Results include a company summary, general industry context, potential needs and opportunities, observations, information gaps, and rule-based qualification factors. Company facts are **not independently verified**.
-
-### Module 3 â€” AI Outreach
-
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `POST` | `/api/outreach/generate` | Generate and save an email draft |
-| `GET` | `/api/outreach/leads/{lead_id}/drafts` | View saved draft history for a lead |
-
-Example JSON for `POST /api/outreach/generate`:
-
-```json
-{
-  "lead_id": 1,
-  "tone": "Professional",
-  "communication_goal": "Discovery call",
-  "email_length": "Medium"
-}
-```
-
-Supported tones: `Professional`, `Friendly`, `Concise`, `Persuasive`; goals: `Introduction`, `Discovery call`, `Follow-up`, `Meeting request`, `Re-engagement`; lengths: `Short`, `Medium`, `Long`.
-
-The application **creates drafts only**. An optional configured LLM provider can generate the content; the system falls back to a local template when a provider is not configured or is unavailable. No emails are automatically sent.
-
-### Module 4 â€” Lead Scoring & Recommendations
-
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `POST` | `/api/scoring/{lead_id}/score` | Compute and save a lead score and recommendation |
-| `GET` | `/api/scoring/{lead_id}` | Retrieve the latest saved score |
-| `GET` | `/api/scoring/model/status` | Check whether the demo model and its metrics are available |
-
-The module distinguishes its **explainable rules-based priority score** from its **demonstration conversion estimate**. If a trained synthetic-demo model is unavailable, prediction uses a labeled heuristic fallback. For a lead already marked `Converted`, the displayed 100% reflects its recorded status rather than a forecast.
-
-### Additional Platform Capabilities
-
-### Authentication and Access Management
-
-The API supports username/password login, browser-session login, logout, current-user lookup, and administrator-managed access requests. Authentication uses JWT bearer tokens or the HTTP-only salesgenie_session cookie. Roles include sales and admin; access is restricted according to role and lead ownership.
-
-Google authentication routes support the configured OAuth flow. Google sign-in requires valid provider configuration and administrator approval.
-
-### CRM Integrations
-
-CRM endpoints support field mappings, synchronization previews, synchronization logs, Salesforce record pulls, and deal-stage synchronization. CRM synchronization defaults to dry-run mode. Live operations require explicit confirmation and valid provider configuration.
-
-**HubSpot local limitation:** In the current local authentication demo, the HubSpot router is disabled by a dependency that returns HTTP 503 after administrator authorization. Its registered routes should not be treated as operational in this environment.
-
-### Conversation Intelligence and Activities
-
-The conversation endpoint accepts transcripts for summarization. Saved interactions can be listed and retrieved. CRM activities support call, meeting, task, and note types, with provider synchronization routes.
-
-### Analytics
-
-Analytics endpoints provide summary metrics, response-time information, and lead-level details. Lead-level analytics require between 1 and 100 lead IDs.
-
-### Complete API Documentation
-
-See [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) for the endpoint inventory, request constraints, authentication guidance, integration limitations, and Swagger links.
-## System endpoint
-
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `GET` | `/health` | Basic application health and active module count |
-
-## Optional: train the demonstration ML model
-
-A reproducible logistic-regression demonstration can be trained from the repository's **synthetic** sample dataset:
-
-```cmd
+```bash
 .venv\Scripts\python.exe -m app.ml.train
 ```
 
-This generates model and metrics files under `artifacts/` by default. The application reads these through `MODEL_PATH` and `METRICS_PATH` settings when configured, or their default paths. **Do not present synthetic-data evaluation metrics as real sales forecasting accuracy.** Without a trained artifact, the API uses its clearly identified heuristic mode.
-
-## Optional: Docker Compose
-
-Docker Compose provides PostgreSQL, the FastAPI backend, and the Streamlit frontend. Set `POSTGRES_PASSWORD` to a private value in `.env` first, then run:
-
-```cmd
-docker compose up --build
-```
-
-The frontend and backend are exposed on local ports `8501` and `8000` respectively. The frontend container connects to the backend service via `SALES_API_URL`.
+**Note:** The demonstration model uses synthetic data and should not be considered validated real-world sales forecasting. A heuristic fallback is available when trained model artifacts are unavailable.
 
 ## Testing
 
-Run the test suite from the project root:
+Run the automated test suite:
 
-```cmd
+```bash
 .venv\Scripts\python.exe -m pytest -q
 ```
 
-For manual testing, first create a prospect from the Lead Management page, then analyze it, generate an outreach draft, and calculate its score. Check `/docs` for request validation and response bodies.
+Backend performance and audit documentation is maintained under `docs/backend-audits/`.
 
-## Troubleshooting
+## Important Notes
 
-| Symptom | Check |
-| --- | --- |
-| `404 Not Found` for `/leads` | The current URL is **`/api/leads`**. Launch `frontend/Home.py`, not the old `frontend.py`. |
-| Frontend says backend is unavailable | Start Uvicorn in a separate terminal; check <http://127.0.0.1:8000/health>. |
-| Database tables are missing | Run `python -m alembic upgrade head` with the virtual environment's Python. |
-| `404` for a lead's analysis or score | Create the analysis or score first; the corresponding `GET` returns the latest saved result. |
-| Outreach uses a local template | This is expected with `LLM_PROVIDER=mock`, missing credentials, or an unavailable LLM provider. |
-| Missing or incompatible Python packages | Use the project's `requirements.txt` and a compatible Python version (3.12 recommended). |
-
-## Contributing and security
-
-- Work on feature branches, test changes locally, and open a pull request for review before merging into `main`.
-- Keep the frontend and backend API contract consistent; use the paths documented above.
-- Never commit `.env`, tokens, passwords, local databases, model artifacts, or personal customer information.
-- Review generated outreach drafts before external use.
+- FastAPI is the active backend framework.
+- `frontend/Home.py` is the supported Streamlit entry point; the legacy root-level `frontend.py` should not be used.
+- Outreach generates drafts only; it does not send emails.
+- CRM live synchronization requires provider configuration and authorization.
+- HubSpot operations are currently restricted in the local environment and may return HTTP 503.
+- Never commit `.env` files, credentials, tokens, or real customer data.
 
 ---
 
-**SalesGenie AI — FastAPI + Streamlit sales platform.**
+**SalesGenie AI — Intelligent Lead Management and Sales Decision Support.**
